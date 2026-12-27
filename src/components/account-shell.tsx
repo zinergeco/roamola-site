@@ -1,0 +1,3 @@
+import { Shell } from "./ui";
+import { needMember } from "@/lib/auth";
+export async function Account({ at, children }: { at: string; children: React.ReactNode }) { const p = await needMember(); return <Shell title="My account" who={p.business || p.name} at={at} nav={[["/account", "home", "Today"], ["/account/enquiries", "inbox", "Enquiries"], ["/account/listings", "doc", "My listings"], ["/account/bookings", "coin", "Bookings and levy"], ["/account/rules", "shield", "Rules checklist"], ["/account/settings", "user", "Settings"], ...(p.role !== "member" ? [["/admin", "key", "Control room"] as [string, string, string]] : [])]}>{children}</Shell>; }

@@ -1,38 +1,20 @@
-# Roamola -- apps/web, built from the pnpm monorepo root.
-#
-# Two stages: build the whole workspace with pnpm, then carry the built
-# /app directory (node_modules included -- pnpm's workspace symlinks make a
-# slim/pruned copy fragile, so this trades some image size for a build that
-# just works) into a fresh runtime image. Revisit with `output: "standalone"`
-# once the app has enough real dependencies for image size to matter.
-#
-# Coolify config this must match (Roamola / production / roamola-site):
-#   Build strategy: Dockerfile, base directory "/", Dockerfile location "/Dockerfile"
-#   Exposed port: 80 (traefik labels hardcode port 80 -- see below)
-
-FROM node:20-alpine AS build
-RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
+# One app. Coolify builds this from main and expects port 80.
+FROM node:22-alpine AS build
 WORKDIR /app
-
+COPY package.json package-lock.json ./
+RUN npm ci
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN pnpm install --frozen-lockfile
-RUN pnpm --filter @roamola/web build
+RUN npm run build
 
-FROM node:20-alpine AS runner
-RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
+FROM node:22-alpine
 WORKDIR /app
-
-ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=1
-
-COPY --from=build /app /app
-
-WORKDIR /app/apps/web
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=80 HOSTNAME=0.0.0.0
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+COPY --from=build /app/public ./public
+COPY --from=build /app/migrations ./migrations
+COPY --from=build /app/scripts ./scripts
 EXPOSE 80
-
-# scripts/container-init.mjs applies pending Postgres migrations and makes
-# sure the ClickHouse `event` table exists, then hands off to `next start`.
-# Both steps are idempotent, so this runs on every container start, not
-# just the first deploy -- see that file for why it's plain Node.
-CMD ["sh", "-c", "node /app/scripts/container-init.mjs && pnpm exec next start -p 80"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s CMD wget -qO- http://127.0.0.1:80/api/health || exit 1
+CMD ["sh", "-c", "node scripts/migrate.mjs && node server.js"]
