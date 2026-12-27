@@ -62,3 +62,5 @@ export const buyer = (i: { price: number; rooms: number; rate: number; filled: n
   const income = pos(i.rooms) * 365 * (pos(i.filled, 100) / 100) * pos(i.rate), costs = (income * pos(i.costs, 200)) / 100, interest = (pos(i.price) * pos(i.loan, 100) * pos(i.interest, 100)) / 10000, cash = pos(i.price) * (1 - pos(i.loan, 100) / 100), left = income - costs - interest;
   return { income: Math.round(income), costs: Math.round(costs), interest: Math.round(interest), left: Math.round(left), cash: Math.round(cash), back: cash > 0 ? (left / cash) * 100 : null };
 };
+/** "1 booking", "2 bookings". */
+export const many = (n: number, one: string, more = `${one}s`) => `${n} ${Number(n) === 1 ? one : more}`;
