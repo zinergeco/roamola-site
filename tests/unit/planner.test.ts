@@ -1,0 +1,30 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("@/lib/db", () => ({ allow: async () => true, one: async () => ({ place_id: "p1" }), q: async () => [] }));
+vi.mock("../../src/lib/db", () => ({ allow: async () => true, one: async () => ({ place_id: "p1" }), q: async () => [] }));
+import { agenda, cheapest, parts, price, totals, type Plan } from "../../src/lib/planner/plan";
+import { hotelMode, hotelUrl, paused, read, resetHotels, searchHotels } from "../../src/lib/planner/hotels";
+import { fill } from "../../src/lib/planner/partners";
+const plan: Plan = { home: "Coventry", stops: [{ id: "a", c: "York", n: 2 }, { id: "b", c: "Edinburgh", n: 3 }], start: "2027-03-30", days: 7, ppl: 2, back: true, found: {}, done: [], todo: ["York|0"], notes: {} };
+const rate = (amount: number, x: object = {}) => ({ retailRate: { total: [{ amount, currency: "GBP" }], taxesAndFees: [], ...x }, cancellationPolicies: { refundableTag: "RFN" } });
+const reply = (rates: object[], x: object = {}) => ({ data: [{ hotelId: "h1", roomTypes: [{ rates }] }], hotels: [{ id: "h1", name: "Test Hotel" }], ...x });
+const s = { city: "York", from: "2027-04-01", to: "2027-04-03", adults: 2 };
+describe("the trip", () => {
+  it("splits into rides and stays with the right dates", () => { const l = parts(plan, plan.start); expect(l.map((x) => x.key)).toEqual(["r-a", "s-a", "r-b", "s-b", "r-home"]); expect(l[3]).toMatchObject({ date: "2027-04-01", end: "2027-04-04", rooms: 1 }); });
+  it("counts parts without a price instead of guessing", () => { const l = parts(plan, plan.start), t = totals(l, price({ ...plan, found: { "r-a": 5000 } }, l, [], {}, "2026-12-27")); expect(t).toMatchObject({ all: 5000, missing: 4 }); });
+  it("ignores a live price older than five minutes", () => { const l = parts(plan, plan.start), o = { id: "h", name: "H", pence: 9000, later: 0, refundable: true, checked: new Date(0).toISOString() }; expect(price(plan, l, [], { "s-a": o }, "2026-12-27", 299_000)[1]!.pence).toBe(9000); expect(price(plan, l, [], { "s-a": o }, "2026-12-27", 301_000)[1]!.pence).toBeNull(); });
+  it("names a cheapest day only when every day is fully priced", () => { expect(cheapest([{ start: "a", stays: [5] }, { start: "b", stays: [3] }], 2)?.start).toBe("b"); expect(cheapest([{ start: "a", stays: [5] }, { start: "b", stays: [null] }], 2)).toBeNull(); expect(cheapest([{ start: "a", stays: [5] }], 2)).toBeNull(); });
+  it("puts places to see in the itinerary", () => { const a = agenda(plan, plan.start); expect(a).toHaveLength(6); expect(a[1]!.items[0]!.text).toBe("York Minster"); });
+});
+describe("hotel prices", () => {
+  beforeEach(() => { resetHotels(); vi.stubEnv("NUITEE_KEY", "prod_x"); vi.stubEnv("STAY_ORIGIN", "https://stay.example.com"); vi.stubEnv("LEADS_EMAIL", ""); }); afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+  const answer = (f: () => Response) => { const m = vi.fn(async () => f()); vi.stubGlobal("fetch", m); return m; };
+  it("is off without a key, and test with a sandbox key", () => { vi.stubEnv("NUITEE_KEY", ""); expect(hotelMode()).toBe("off"); vi.stubEnv("NUITEE_KEY", "sand_x"); expect(hotelMode()).toBe("test"); });
+  it("adds every room and charges paid at the hotel", () => expect(read(reply([rate(100, { taxesAndFees: [{ included: false, amount: 4.5, currency: "GBP" }] }), rate(80)]), 2)[0]).toMatchObject({ pence: 18000, later: 450 }));
+  it("skips a hotel missing a room, or not in pounds", () => { expect(read(reply([rate(100)]), 2)).toEqual([]); expect(read(reply([{ retailRate: { total: [{ amount: 9, currency: "USD" }] } }]), 1)).toEqual([]); });
+  it("shares one search and keeps it", async () => { const m = answer(() => Response.json(reply([rate(100)]))); await Promise.all([searchHotels(s), searchHotels(s)]); await searchHotels(s); expect(m).toHaveBeenCalledTimes(1); });
+  it("treats an empty reply as no rooms", async () => { answer(() => new Response(null, { status: 204 })); expect(await searchHotels(s)).toEqual({ ok: true, offers: [] }); });
+  it("never shows pretend prices with a live key", async () => { answer(() => Response.json(reply([rate(1)], { sandbox: true }))); expect((await searchHotels(s)).ok).toBe(false); });
+  it("doesn't keep failures, and pauses after five", async () => { const m = answer(() => new Response("", { status: 500 })); for (let i = 0; i < 7; i++) await searchHotels(s); expect(m).toHaveBeenCalledTimes(5); expect(paused()).toBe(true); });
+  it("opens the booking site with the right dates and pounds", () => { const u = new URL(hotelUrl(s, "p1", "h1", 7)); expect(u.origin + u.pathname).toBe("https://stay.example.com/hotels/h1"); expect(u.searchParams.get("currency")).toBe("GBP"); expect(JSON.parse(atob(u.searchParams.get("occupancies")!))).toEqual([{ adults: 2 }]); });
+  it("fills a commission link", () => expect(fill("https://x.co/?c={city}&i={checkin}&k={click}", { city: "York", to: "York", from: "2027-04-01", end: "2027-04-03", adults: 2, rooms: 1 }, 9)).toBe("https://x.co/?c=York&i=2027-04-01&k=9"));
+});
