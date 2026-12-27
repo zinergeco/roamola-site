@@ -15,6 +15,16 @@ UK travel and hospitality: free tools, checked rules, listings with direct enqui
 - `src/lib/content.ts` article text: `[words](aff:code)`, `{{offer:code}}`, `{{tool:slug}}`, `{{free:slug}}`.
 - Colours are CSS variables at the top of `globals.css`. The control room is always dark.
 
+- Trip planner: `src/lib/planner` (`cities`, `plan` sums, `hotels` supplier, `partners` outside sites), `src/components/planner.tsx`, `/api/plan/*`, `/go/out`, `/admin/planner`.
+
+## Trip planner rules
+- Never show a sample price. A part has a live price, one the traveller typed, or none. Totals say how many parts have no price.
+- Live prices are kept in memory for five minutes at most and never saved. A cheapest day is named only when every day is fully priced.
+- Hotel prices are off until `NUITEE_KEY` and `STAY_ORIGIN` are set in Coolify. A `sand_` key shows test prices to admins only. `HOTEL_DAILY_LIMIT` caps searches (3,000 by default).
+- `/go/out` takes a partner's short name, never a web address. A commission link with the short name `planner-<partner>` is used by itself.
+- Results are cheapest first, never by commission. Each part is booked and paid for separately on the provider's site.
+- Trains and coaches need signed agreements (National Rail, Distribusion) before live fares can be added.
+
 ## Rules to keep
 - Every action starts with `needMember` or `needStaff`. Member queries filter by the signed-in person's id, never an id from the form alone. Editors reach articles, pictures and free guides only.
 - Never show invented listings, reviews, numbers or a "connected" state that isn't real.

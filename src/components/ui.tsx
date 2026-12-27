@@ -7,7 +7,7 @@ export const Logo = ({ href = "/", small }: { href?: string; small?: string }) =
 export const Field = ({ id, label, hint, children, ...p }: { id: string; label: string; hint?: string; children?: ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) => <div className="field"><label htmlFor={id}>{label}</label>{hint && <span className="hint" id={`${id}-h`}>{hint}</span>}{children ?? <input id={id} name={id} aria-describedby={hint ? `${id}-h` : undefined} {...p} />}</div>;
 export const Hero = ({ img, title, text, children }: { img: string; title: string; text?: string; children?: ReactNode }) => <div className="hero"><img src={`/art/${img}.webp`} alt="" /><div className="shade" /><div className="wrap"><h1>{title}</h1>{text && <p className="lead">{text}</p>}{children}</div></div>;
 export const Scene = ({ img, title, text, href }: { img: string; title: string; text: string; href: string }) => <Link className="scene" href={href}><img src={`/art/${img}.webp`} alt="" loading="lazy" /><span><strong>{title}</strong><span>{text}</span></span></Link>;
-const main = [["tools", "Tools"], ["stays", "Stays"], ["services", "Services"], ["guides", "Guides"], ["places", "Places"]] as const;
+const main = [["plan", "Plan a trip"], ["tools", "Tools"], ["stays", "Stays"], ["services", "Services"], ["guides", "Guides"], ["places", "Places"]] as const;
 const later = KINDS.filter((k) => !["stay", "service"].includes(k.key));
 export function Header({ region, at }: { region: string; at?: string }) {
   const b = `/${region}`, cur = (p: string) => (at === p ? { "aria-current": "page" as const } : {});
@@ -19,13 +19,13 @@ export function Header({ region, at }: { region: string; at?: string }) {
 export function Footer({ region }: { region: string }) {
   const b = `/${region}`, L = ({ h, c }: { h: string; c: ReactNode }) => <Link href={h.startsWith("/") ? h : `${b}/${h}`}>{c}</Link>;
   return <footer className="site"><div className="wrap"><div className="col"><Logo href={b} small={region.toUpperCase()} /><p className="small" style={{ color: "#C9DCE8" }}>Roamola introduces travellers, businesses and buyers. It doesn&apos;t sell holidays, hold guests&apos; money or give investment advice.</p><p className="small" style={{ color: "#C9DCE8" }}>Roamola is a trading name of Zinerge Limited.</p></div>
-    <div><strong>Travel</strong><L h="tools/trip-cost" c="True trip cost" /><L h="stays" c="Stays" /><L h="group-trips" c="Group trips" /><L h="planners" c="Holiday planners" /><L h="places" c="Places" /></div>
+    <div><strong>Travel</strong><L h="plan" c="Trip planner" /><L h="stays" c="Stays" /><L h="group-trips" c="Group trips" /><L h="planners" c="Holiday planners" /><L h="places" c="Places" /></div>
     <div><strong>Business</strong><L h="for-business" c="Portals" /><L h="services" c="Services" /><L h="venues" c="Venues" /><L h="jobs" c="Jobs" /><L h="buy" c="Businesses for sale" /></div>
     <div><strong>Learn</strong><L h="tools" c="All tools" /><L h="guides" c="Guides" /><L h="free" c="Free guides" /><L h="grow" c="Grow with Zinerge" /></div>
     <div><strong>Roamola</strong><L h="contact" c="Contact" /><L h="how-we-earn" c="How we earn" /><L h="privacy" c="Privacy" /><L h="terms" c="Terms" /></div></div></footer>;
 }
 export function Tabbar({ region, at }: { region: string; at?: string }) {
-  const b = `/${region}`, T = [["", "home", "Home"], ["tools", "coin", "Tools"], ["stays", "bed", "Stays"], ["guides", "doc", "Guides"]] as const;
+  const b = `/${region}`, T = [["", "home", "Home"], ["plan", "map", "Plan"], ["tools", "coin", "Tools"], ["stays", "bed", "Stays"]] as const;
   return <nav className="tabbar" aria-label="Quick links">{T.map(([p, i, t]) => <Link key={p} href={p ? `${b}/${p}` : b} {...(at === p ? { "aria-current": "page" as const } : {})}><Icon n={i} s={22} />{t}</Link>)}<Link href="/account"><Icon n="user" s={22} />Account</Link></nav>;
 }
 export const Page = ({ region, at, hero, children }: { region: string; at?: string; hero?: ReactNode; children: ReactNode }) => <div className="has-tabs"><Header region={region} at={at} />{hero}<main id="main" className="wrap main">{children}</main><Footer region={region} /><Tabbar region={region} at={at} /></div>;
