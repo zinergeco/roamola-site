@@ -1,0 +1,22 @@
+import Link from "next/link";
+import { Account } from "@/components/account-shell";
+import { Kpi, Icon } from "@/components/ui";
+import { needMember } from "@/lib/auth";
+import { one, q } from "@/lib/db";
+import { day, pence, addDays } from "@/lib/calc";
+import { today } from "@/lib/levies";
+import { rulesFor } from "@/lib/rules";
+export const metadata = { title: "Today", robots: "noindex" };
+export default async function Today() {
+  const p = await needMember(), t = today(), m = t.slice(0, 7), soon = addDays(t, 45);
+  const [k, host, checks, next] = await Promise.all([
+    one<{ n: number; enq: number; live: number; lists: number; levy: number; room: number; books: number }>("select (select count(*) from enquiry e join listing l on l.id = e.listing_id where l.owner_id = $1 and e.status = 'new') enq, (select count(*) from listing where owner_id = $1 and status = 'approved') live, (select count(*) from listing where owner_id = $1) lists, (select coalesce(sum(levy_pence),0) from booking where person_id = $1 and not cancelled and to_char(arrival,'YYYY-MM') = $2) levy, (select coalesce(sum(room_pence),0) from booking where person_id = $1 and not cancelled and to_char(arrival,'YYYY-MM') = $2) room, (select count(*) from booking where person_id = $1 and not cancelled and to_char(arrival,'YYYY-MM') = $2) books", [p.id, m]),
+    one<{ nation: string; london: boolean; gas: boolean; whole_place: boolean }>("select * from host_profile where person_id = $1", [p.id]), q<{ rule: string; done: boolean; due: string | null }>("select rule, done, due from host_check where person_id = $1", [p.id]), q<{ stay: string; guest: string; arrival: string; nights: number }>("select stay, guest, arrival, nights from booking where person_id = $1 and not cancelled and arrival >= $2 order by arrival limit 5", [p.id, t])]);
+  const by = new Map(checks.map((c) => [c.rule, c])), rules = host ? rulesFor({ ...host, whole: host.whole_place }) : [], due = rules.map((r) => ({ r, c: by.get(r.key), when: by.get(r.key)?.due ?? r.due })).filter((x) => (x.when && x.when <= soon && !(x.c?.done && !x.c.due)) || (!x.c?.done && x.r.level === "must")).sort((a, b) => (a.when ?? "9").localeCompare(b.when ?? "9")).slice(0, 5);
+  const todo = [...(k!.enq ? [{ h: "/account/enquiries", i: "inbox", t: `Answer ${k!.enq} new ${k!.enq === 1 ? "enquiry" : "enquiries"}`, s: "Quick replies win more bookings.", b: "Open" }] : []), ...(!k!.lists ? [{ h: "/account/listings", i: "doc", t: "Create your page", s: "Get enquiries sent straight to you.", b: "Start" }] : []), ...(!host ? [{ h: "/account/rules", i: "shield", t: "Set up your rules checklist", s: "If you run a place to stay. Takes a minute.", b: "Set up" }] : []), ...due.map((x) => ({ h: "/account/rules", i: "shield", t: x.r.title, s: x.when ? `${x.when < t ? "Was due" : "Due"} ${day(x.when)}` : "Not marked as done", b: "Check" }))];
+  return <Account at="/account"><div><h1>Hello, {p.name.split(" ")[0]}</h1><p className="txt">{todo.length ? "Here's what needs you." : "Nothing needs you today."}</p></div>
+    <div className="grid sm"><Kpi href="/account/enquiries" label="New enquiries" value={k!.enq} sub={`${k!.live} live ${k!.live === 1 ? "listing" : "listings"}`} /><Kpi href="/account/bookings" label="Arriving this month" value={k!.books} sub={`${pence(k!.room)} room price`} /><Kpi href="/account/bookings" label="Levy this month" value={pence(k!.levy)} sub="Put this aside" /></div>
+    {todo.length > 0 && <section className="box"><h2>Do these first</h2><div>{todo.map((x, i) => <div className="todo" key={i}><span className="tile"><Icon n={x.i} /></span><div><strong>{x.t}</strong><p className="small">{x.s}</p></div><Link className="btn s mini" href={x.h}>{x.b}</Link></div>)}</div></section>}
+    {next.length > 0 && <section className="box"><h2>Next arrivals</h2><table className="cards"><thead><tr><th>Guest</th><th>Place</th><th>Arrives</th><th className="r">Nights</th></tr></thead><tbody>{next.map((b, i) => <tr key={i}><th scope="row">{b.guest}</th><td data-l="Place">{b.stay}</td><td data-l="Arrives">{day(b.arrival)}</td><td data-l="Nights" className="r">{b.nights}</td></tr>)}</tbody></table></section>}
+    <aside className="embed free"><div><strong>Want more direct bookings?</strong><p>Zinerge, the agency behind Roamola, will check your website for free.</p></div><Link className="btn" href="/uk/grow?for=portal">Ask for a free check</Link></aside></Account>;
+}
