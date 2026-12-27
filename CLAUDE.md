@@ -39,3 +39,7 @@ UK travel and hospitality: free tools, checked rules, listings with direct enqui
 
 ## The owner
 Doesn't code. Use plain UK English on screen, in errors and in replies. No files to download or upload. Never put keys or passwords in the code, chat or notes: they go in Coolify.
+
+## Design rules
+- Forms: use `Field`, or a `.field` with label, box and hint. Hints sit under the box, and `.grid.f` keeps every box in a row level. Labels ending `(£)`, `(%)` or `(optional)` are styled by `src/components/label.tsx`.
+- Phones: no sideways-scrolling menus or tabs, banner words never sit on the picture, and icon cards become rows. Look at 390px and 1360px before calling a page done.
