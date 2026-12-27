@@ -35,6 +35,7 @@ UK travel and hospitality: free tools, checked rules, listings with direct enqui
 - Leads record what the person agreed to. Never email marketing to someone who didn't tick the box.
 - Money is stored in pence. Dates are plain `YYYY-MM-DD`.
 - Must work at 320px wide, with touch targets of 43px or more. A test checks every public page.
+- PostOQue (Zinerge's marketing app) publishes articles a person approved there, through `POST /api/postoque`. Each request is signed; `src/lib/postoque.ts` checks it. It can add or change only the articles it sent.
 - AI writes drafts only, from the facts given, and nothing publishes with a `[CHECK:` note in it.
 
 ## The owner
