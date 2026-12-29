@@ -1,9 +1,12 @@
 "use client";
 import { useActionState, startTransition, useRef, useEffect, useState, type ReactNode } from "react";
+import { track } from "@/lib/analytics";
 export type Result = { ok?: string; error?: string } | null;
 /** Sends a form to the server and shows the answer. What was typed stays put if something needs fixing. */
-export function Form({ action, submit, children, className = "col", kind = "", confirm, clear }: { action: (prev: Result, data: FormData) => Promise<Result>; submit: string; children?: ReactNode; className?: string; kind?: string; confirm?: string; clear?: boolean }) {
+export function Form({ action, submit, children, className = "col", kind = "", confirm, clear, count }: { action: (prev: Result, data: FormData) => Promise<Result>; submit: string; children?: ReactNode; className?: string; kind?: string; confirm?: string; clear?: boolean; count?: [event: string, details: Record<string, string>] }) {
   const [res, run, busy] = useActionState(action, null), form = useRef<HTMLFormElement>(null), msg = useRef<HTMLParagraphElement>(null);
+  const counted = useRef<Result>(null);
+  useEffect(() => { if (res?.ok && count && counted.current !== res) { counted.current = res; track(...count); } }, [res, count]);
   useEffect(() => { if (res?.ok && clear) form.current?.reset(); if (res) msg.current?.focus(); }, [res, clear]);
   return <form ref={form} className={className} action={run} onSubmit={(e) => { e.preventDefault(); if (confirm && !window.confirm(confirm)) return; const d = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter); startTransition(() => run(d)); }}>
     {children}

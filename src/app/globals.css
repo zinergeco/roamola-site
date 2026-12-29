@@ -118,3 +118,7 @@ details.box{display:block;padding-top:14px;padding-bottom:14px}details.box[open]
 .col>*+h2{margin-top:16px}form.col>.btn.q{align-self:flex-start;min-width:0}
 @media(max-width:600px){.quick{align-items:stretch}.quick .btn{padding:8px 6px}.todo:not(:has(>.btn~.btn)){flex-wrap:nowrap}.todo>.btn,.todo>form{flex:none}.hero:not(.home):not(.auth)>img{height:140px;object-position:50% 50%}}
 @media(max-width:400px){.pstops li{grid-template-columns:26px minmax(0,1fr) auto;gap:8px;padding:10px}.pnum{width:26px;height:26px}.acts{gap:6px}.acts .btn{width:44px}.pstops select{padding-left:12px;padding-right:32px;background-position:right 11px center}}
+/* cookie question: two equal buttons, above the phone tab bar */
+.cookies{position:fixed;z-index:60;left:16px;right:16px;bottom:16px;max-width:760px;margin:0 auto;background:var(--card,#fff);color:#0F2740;border:1px solid #C9DCE8;border-radius:14px;padding:18px 20px;box-shadow:0 16px 48px rgba(7,26,46,.28);display:flex;gap:16px 24px;align-items:center}.cookies>div:first-child{flex:1}.cookies .btn{min-width:104px}
+@media(max-width:700px){.cookies{flex-direction:column;align-items:stretch;gap:14px;padding:16px;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom))}.cookies .row{display:grid;grid-template-columns:1fr 1fr}}
+.linkish{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left;min-height:43px}.linkish:hover{text-decoration:underline}

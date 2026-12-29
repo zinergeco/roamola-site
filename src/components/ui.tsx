@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ICONS } from "@/lib/icons";
 import { KINDS } from "@/lib/kinds";
 import { parts, Unit } from "./label";
+import { CookieSettings } from "./analytics";
 export const Icon = ({ n, s = 20 }: { n: string; s?: number }) => <svg className="ic" width={s} height={s} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[n] ?? ICONS.doc} /></svg>;
 export const Logo = ({ href = "/", small }: { href?: string; small?: string }) => <Link href={href} className="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13.5" fill="none" stroke="#fff" strokeWidth="2" /><path d="M15 4 L19 15 L15 26 L11 15 Z" fill="#F6E3A8" /><path d="M4 15 H9 M21 15 H26" stroke="#fff" strokeWidth="2" /></svg>Roamola{small && <small>{small}</small>}</Link>;
 export const Field = ({ id, label, hint, children, ...p }: { id: string; label: string; hint?: string; children?: ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) => { const l = parts(label); return <div className="field"><label htmlFor={id}>{l.text}</label>{hint && <span className="hint" id={`${id}-h`}>{hint}</span>}{children ?? <Unit u={l.unit}><input id={id} name={id} aria-describedby={hint ? `${id}-h` : undefined} {...p} /></Unit>}</div>; };
@@ -23,7 +24,7 @@ export function Footer({ region }: { region: string }) {
     <div><strong>Travel</strong><L h="plan" c="Trip planner" /><L h="stays" c="Stays" /><L h="group-trips" c="Group trips" /><L h="planners" c="Holiday planners" /><L h="places" c="Places" /></div>
     <div><strong>Business</strong><L h="for-business" c="Portals" /><L h="services" c="Services" /><L h="venues" c="Venues" /><L h="jobs" c="Jobs" /><L h="buy" c="Businesses for sale" /></div>
     <div><strong>Learn</strong><L h="tools" c="All tools" /><L h="guides" c="Guides" /><L h="free" c="Free guides" /><L h="grow" c="Grow with Zinerge" /></div>
-    <div><strong>Roamola</strong><L h="contact" c="Contact" /><L h="how-we-earn" c="How we earn" /><L h="privacy" c="Privacy" /><L h="terms" c="Terms" /></div></div></footer>;
+    <div><strong>Roamola</strong><L h="contact" c="Contact" /><L h="how-we-earn" c="How we earn" /><L h="privacy" c="Privacy" /><L h="terms" c="Terms" /><CookieSettings /></div></div></footer>;
 }
 export function Tabbar({ region, at }: { region: string; at?: string }) {
   const b = `/${region}`, T = [["", "home", "Home"], ["plan", "map", "Plan"], ["tools", "coin", "Tools"], ["stays", "bed", "Stays"]] as const;

@@ -25,6 +25,12 @@ UK travel and hospitality: free tools, checked rules, listings with direct enqui
 - Results are cheapest first, never by commission. Each part is booked and paid for separately on the provider's site.
 - Trains and coaches need signed agreements (National Rail, Distribusion) before live fares can be added.
 
+## Analytics rules
+- Google Analytics runs only after a visitor accepts, and only on public pages (`src/lib/analytics.ts`, `src/components/analytics.tsx`). Never load it before a yes, and keep Accept and Reject equal.
+- The Tag Manager container already holds the Analytics tag. Adding gtag.js too would count visits twice.
+- Advert and user-data consent stay denied. Never pass names, emails or typed text to `track`.
+- Adding any other tag or pixel means changing the cookie question and the privacy notice first.
+
 ## Rules to keep
 - Every action starts with `needMember` or `needStaff`. Member queries filter by the signed-in person's id, never an id from the form alone. Editors reach articles, pictures and free guides only.
 - Never show invented listings, reviews, numbers or a "connected" state that isn't real.
